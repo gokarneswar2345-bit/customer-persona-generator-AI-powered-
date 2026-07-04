@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Persona Generator</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; font-family: 'Segoe UI', system-ui, sans-serif; }
+        .card { border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-radius: 12px; }
+        .gradient-header { background: linear-gradient(135deg, #4f46e5, #06b6d4); color: white; border-radius: 12px 12px 0 0; }
+        .loading-spinner { display: none; }
+        .persona-result { display: none; }
+    </style>
+</head>
+<body>
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <!-- Form Section -->
+            <div class="col-md-5 mb-4">
+                <div class="card h-100">
+                    <div class="gradient-header p-4">
+                        <h2 class="h4 mb-1">Customer Attributes</h2>
+                        <p class="small mb-0 opacity-75">AI-powered marketing intelligence platform</p>
+                    </div>
+                    <div class="card-body p-4">
+                        <form id="personaForm">
+                            <div class="mb-3">
+                                <label class="form-label">Age</label>
+                                <input type="number" class="form-control" name="age" placeholder="e.g. 35" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Gender</label>
+                                <input type="text" class="form-control" name="gender" placeholder="e.g. Male, Female, Non-binary" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Profession</label>
+                                <input type="text" class="form-control" name="profession" placeholder="e.g. Corporate Executive" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Core Interests</label>
+                                <input type="text" class="form-control" name="interests" placeholder="e.g. fine dining, luxury cars" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Spending Behavior</label>
+                                <select class="form-select" name="spending_behavior" required>
+                                    <option value="Premium / High spending">Premium / High spending</option>
+                                    <option value="Moderate / Value-conscious">Moderate / Value-conscious</option>
+                                    <option value="Budget-conscious">Budget-conscious</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Shopping Style</label>
+                                <input type="text" class="form-control" name="shopping_style" placeholder="e.g. quality-first shopper" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Preferred Platform</label>
+                                <input type="text" class="form-control" name="preferred_platform" placeholder="e.g. LinkedIn, Instagram" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 py-2">Generate Profile</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Output Display Section -->
+            <div class="col-md-7 mb-4">
+                <div class="card h-100 p-4 justify-content-center align-items-center" id="emptyState">
+                    <div class="text-center text-muted">
+                        <p class="mb-0">Fill out the attributes form to consult Gemini AI Intelligence...</p>
+                    </div>
+                </div>
+
+                <div class="text-center loading-spinner w-100 py-5" id="loader">
+                    <div class="spinner-border text-primary" role="status"></div>
+                    <p class="mt-2 text-muted">Analyzing traits and generating persona data...</p>
+                </div>
+
+                <div class="persona-result w-100" id="resultContainer">
+                    <div class="card mb-4">
+                        <div class="card-body p-4">
+                            <h3 class="text-primary h5 mb-2">Persona Concept Name</h3>
+                            <h2 class="h3 mb-3" id="outName">---</h2>
+                            <hr>
+                            <h4 class="h6 text-uppercase text-muted tracking-wider">Behavioral Patterns Summary</h4>
+                            <p id="outSummary">---</p>
+                            <h4 class="h6 text-uppercase text-muted tracking-wider">Audience Segmentation</h4>
+                            <p id="outSegmentation">---</p>
+                            <h4 class="h6 text-uppercase text-muted tracking-wider">Channel Insight</h4>
+                            <p id="outInsight">---</p>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="card h-100 p-3">
+                                <h5 class="h6 text-success fw-bold">Core Goals</h5>
+                                <ul id="outGoals" class="mb-0 ps-3"></ul>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="card h-100 p-3">
+                                <h5 class="h6 text-danger fw-bold">Key Challenges</h5>
+                                <ul id="outChallenges" class="mb-0 ps-3"></ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card p-3">
+                        <h5 class="h6 text-warning-dark fw-bold text-primary">Actionable Campaigns</h5>
+                        <ul id="outCampaigns" class="mb-0 ps-3"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('personaForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const emptyState = document.getElementById('emptyState');
+            const loader = document.getElementById('loader');
+            const resultContainer = document.getElementById('resultContainer');
+            
+            emptyState.style.display = 'none';
+            resultContainer.style.display = 'none';
+            loader.style.display = 'block';
+            
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error || 'An integration processing error occurred.');
+                }
+                
+                // Map the JSON keys cleanly onto our document elements
+                document.getElementById('outName').innerText = data.persona_concept_name || 'N/A';
+                document.getElementById('outSummary').innerText = data.behavioral_patterns_summary || 'N/A';
+                document.getElementById('outSegmentation').innerText = data.audience_segmentation || 'N/A';
+                document.getElementById('outInsight').innerText = data.channel_insight || 'N/A';
+                
+                // Helper function to build bullet point structures safely
+                const renderList = (elementId, arrayData) => {
+                    const listEl = document.getElementById(elementId);
+                    listEl.innerHTML = '';
+                    if(Array.isArray(arrayData)) {
+                        arrayData.forEach(item => {
+                            const li = document.createElement('li');
+                            li.innerText = item;
+                            listEl.appendChild(li);
+                        });
+                    }
+                };
+                
+                renderList('outGoals', data.core_goals);
+                renderList('outChallenges', data.key_challenges);
+                renderList('outCampaigns', data.actionable_campaigns);
+                
+                loader.style.display = 'none';
+                resultContainer.style.display = 'block';
+                
+            } catch (error) {
+                loader.style.display = 'none';
+                emptyState.style.display = 'flex';
+                alert(error.message);
+            }
+        });
+    </script>
+</body>
+</html>
